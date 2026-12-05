@@ -1,0 +1,17 @@
+---
+# Uses this collection's filter (needs jmespath) and ansible.utils' ipaddr
+# filter (needs netaddr, a Python dependency of ansible.utils), so it passes
+# only when apkg installed both collections and both Python packages.
+- name: Round trip check
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: This collection's filter and its Python dependency
+      ansible.builtin.assert:
+        that:
+          - "({'a': {'b': 42}} | cidrblock.apkg_demo.pick('a.b')) == 42"
+
+    - name: The Galaxy dependency and its Python dependency
+      ansible.builtin.assert:
+        that:
+          - "('192.0.2.0/24' | ansible.utils.ipaddr('netmask')) == '255.255.255.0'"

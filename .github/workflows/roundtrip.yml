@@ -1,0 +1,55 @@
+name: roundtrip
+
+# Publish this collection to a throwaway local registry with the released
+# apkg binary, then install it, with its Galaxy dependency and every Python
+# package, into a fresh venv and use it.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APKG_VERSION: 0.13.0
+  REGISTRY: localhost:5000/demo
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: docker.io/library/registry:2
+        ports:
+          - 5000:5000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install apkg
+        run: |
+          name="apkg-${APKG_VERSION}-x86_64-unknown-linux-musl"
+          wget -q "https://github.com/cidrblock/apkg/releases/download/v${APKG_VERSION}/${name}.tar.gz"
+          tar xzf "${name}.tar.gz"
+          sudo mv "${name}/apkg" /usr/local/bin/
+          apkg --version
+      - name: Install ansible-galaxy (apkg runs it to build the tarball)
+        run: uv tool install ansible-core
+      - name: Publish to the registry
+        run: apkg publish --registry "$REGISTRY" --insecure
+      - name: Install from the registry, with every dependency
+        run: |
+          apkg install "$REGISTRY/collections/cidrblock/apkg_demo:1.0.0" \
+            --insecure --venv "$RUNNER_TEMP/venv" --no-system-check
+      - name: Collections and Python packages are in the venv
+        run: |
+          venv="$RUNNER_TEMP/venv"
+          "$venv/bin/ansible-galaxy" collection list | tee /tmp/list.txt
+          grep -q "cidrblock.apkg_demo" /tmp/list.txt
+          grep -q "ansible.utils" /tmp/list.txt
+          "$venv/bin/python" -c "import jmespath, netaddr; print('jmespath', jmespath.__version__, 'netaddr', netaddr.__version__)"
+      - name: Use them
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/ansible-playbook" "$GITHUB_WORKSPACE/tests/roundtrip.yml"

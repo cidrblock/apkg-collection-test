@@ -1,0 +1,22 @@
+namespace: cidrblock
+name: apkg_demo
+version: 1.0.0
+readme: README.md
+description: Example collection published and installed with apkg
+authors:
+  - Bradley Thornton <bthornto@redhat.com>
+license:
+  - MIT
+tags:
+  - apkg
+  - example
+repository: https://github.com/cidrblock/apkg-collection-test
+documentation: https://cidrblock.github.io/apkg/publishing/collections/
+issues: https://github.com/cidrblock/apkg-collection-test/issues
+# A collection dependency, resolved from Galaxy at install time.
+dependencies:
+  ansible.utils: ">=5.0.0"
+build_ignore:
+  - .github
+  - tests/output
+  - "*.tar.gz"

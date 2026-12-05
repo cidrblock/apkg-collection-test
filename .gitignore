@@ -1,0 +1,4 @@
+*.tar.gz
+.apkg-out/
+.venv/
+tests/output/
